@@ -1,0 +1,20 @@
+# プラグインのリポジトリに .github/workflows/test.yml として置く
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eccube:
+    uses: umiushi-lab/eccube-plugin-ci/.github/workflows/plugin-test.yml@main
+    with:
+      code: AccountingLink       # composer.json の extra.code
+      # path: RefundRequest42    # プラグインがリポジトリの直下に無いとき
+      # eccube: '["4.3"]'        # 版を絞るとき

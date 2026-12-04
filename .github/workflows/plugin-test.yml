@@ -1,0 +1,66 @@
+# プラグインのリポジトリから呼ぶ共通のテスト(reusable workflow)。
+# EC-CUBE の版 × DB の組み合わせごとに、店を 1 つ作って、プラグインを入れ、テストを回して、外す。
+# 呼び方は examples/plugin-repo-test.yml
+name: EC-CUBE plugin test
+
+on:
+  workflow_call:
+    inputs:
+      code:
+        description: プラグインのコード(composer.json の extra.code)
+        required: true
+        type: string
+      path:
+        description: リポジトリの中のプラグインのフォルダ
+        type: string
+        default: .
+      eccube:
+        description: EC-CUBE の版(JSON の配列)
+        type: string
+        default: '["4.2", "4.3"]'
+      db:
+        description: DB(JSON の配列)
+        type: string
+        default: '["mysql", "pgsql"]'
+      runs-on:
+        description: ランナーのラベル(JSON の配列)
+        type: string
+        default: '["self-hosted", "eccube"]'
+      ci-ref:
+        description: このリポジトリのどの版の run.sh を使うか
+        type: string
+        default: main
+
+jobs:
+  test:
+    name: EC-CUBE ${{ matrix.eccube }} / ${{ matrix.db }}
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        eccube: ${{ fromJSON(inputs.eccube) }}
+        db: ${{ fromJSON(inputs.db) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+      - uses: actions/checkout@v4
+        with:
+          repository: umiushi-lab/eccube-plugin-ci
+          ref: ${{ inputs.ci-ref }}
+          path: .eccube-plugin-ci
+      - name: テスト
+        env:
+          CI_LOGS: ${{ runner.temp }}/eccube-log
+        run: |
+          bash .eccube-plugin-ci/run.sh --plugin "plugin/${{ inputs.path }}" --code "${{ inputs.code }}" \
+            --eccube "${{ matrix.eccube }}" --db "${{ matrix.db }}"
+      - name: 落ちたときの EC-CUBE のログ
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eccube-log-${{ matrix.eccube }}-${{ matrix.db }}
+          path: ${{ runner.temp }}/eccube-log
+          if-no-files-found: ignore
+          retention-days: 7
