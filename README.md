@@ -65,6 +65,8 @@ EC-CUBE 4.3.1-p1 / PHP 8.3 で、MySQL 8.0 と PostgreSQL 14 の両方を通し�
 | AdminMcp | なし(入れる・外すだけ) | 通った | 通った |
 | RefundRequest42 | なし(入れる・外すだけ) | 通った | 通った |
 
-EC-CUBE 4.2 と、Mac(Docker Desktop、Apple シリコン)でのランナーは、まだ回していない。
+自前のランナー(本人の Mac、Docker Desktop、Apple シリコン、名前は MacBook-Pro-eccube)で、AccountingLink を 4 通りとも通した(2026-12-05、4.2.3-p2 / PHP 8.1 を含む)。4 つで 6 分ほど。
+
+Mac のランナーは `~/actions-runner/eccube` にあり、サービスとして常駐している。Mac が眠っているあいだは、ジョブは待ちになる。
 
 最初の通しで、AccountingLink のテスト 1 本が MySQL でだけ落ちることが分かった(テストの中の CREATE TABLE が、MySQL ではテストのトランザクションを確定させてしまう)。こういう DB の違いを拾うための道具。

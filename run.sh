@@ -115,7 +115,7 @@ set +e
 docker run --rm --network "$ID" "${USER_FLAGS[@]}" -v "$WORK:/app" -w /app \
   -e DATABASE_URL="$DATABASE_URL" -e DATABASE_SERVER_VERSION="$DATABASE_SERVER_VERSION" -e DATABASE_CHARSET="$DATABASE_CHARSET" \
   -e ECCUBE_AUTH_MAGIC=ci-auth-magic -e MAILER_DSN=null://null -e MAILER_URL=null://localhost \
-  -e CODE="$CODE" "$IMAGE" bash -euo pipefail -c '
+  -e SYMFONY_DEPRECATIONS_HELPER=weak -e CODE="$CODE" "$IMAGE" bash -euo pipefail -c '
     step() { printf "\n--- %s\n" "$*"; }
     echo "APP_ENV=dev" > .env
 
@@ -134,7 +134,12 @@ docker run --rm --network "$ID" "${USER_FLAGS[@]}" -v "$WORK:/app" -w /app \
 
     if [ -d "app/Plugin/$CODE/Tests" ]; then
       step "テスト"
-      vendor/bin/phpunit --testdox "app/Plugin/$CODE/Tests"
+      # プラグインが自分の phpunit.xml.dist を持っていれば、それを使う(bootstrap が違うことがある)
+      if [ -f "app/Plugin/$CODE/Tests/phpunit.xml.dist" ]; then
+        vendor/bin/phpunit --testdox -c "app/Plugin/$CODE/Tests/phpunit.xml.dist"
+      else
+        vendor/bin/phpunit --testdox "app/Plugin/$CODE/Tests"
+      fi
     else
       echo "(Tests が無いので、テストは飛ばす)"
     fi
