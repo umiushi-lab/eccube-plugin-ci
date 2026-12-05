@@ -130,7 +130,15 @@ docker run --rm --network "$ID" "${USER_FLAGS[@]}" -v "$WORK:/app" -w /app \
     step "インストールと有効化"
     bin/console eccube:plugin:install --code="$CODE"
     bin/console eccube:plugin:enable --code="$CODE"
-    bin/console cache:clear --no-warmup
+    # 有効なプラグインは、コンテナを作るときに dtb_plugin を読んで決まる。
+    # 有効にする前に作られたコンテナが残っていると、プラグインのイベントやタグが外れたままテストが走るので、
+    # キャッシュはフォルダごと消し、作り直したコンテナで有効になっているかを確かめてから進む
+    rm -rf var/cache/*
+    if ! bin/console debug:container --parameter=eccube.plugins.enabled --format=json | grep -q "\"$CODE\""; then
+      echo "コンテナで $CODE が有効になっていない" >&2
+      bin/console debug:container --parameter=eccube.plugins.enabled >&2
+      exit 1
+    fi
 
     if [ -d "app/Plugin/$CODE/Tests" ]; then
       step "テスト"
