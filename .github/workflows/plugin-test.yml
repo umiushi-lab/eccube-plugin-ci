@@ -42,10 +42,10 @@ jobs:
         eccube: ${{ fromJSON(inputs.eccube) }}
         db: ${{ fromJSON(inputs.db) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: plugin
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: umiushi-lab/eccube-plugin-ci
           ref: ${{ inputs.ci-ref }}
@@ -58,7 +58,7 @@ jobs:
             --eccube "${{ matrix.eccube }}" --db "${{ matrix.db }}"
       - name: 落ちたときの EC-CUBE のログ
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eccube-log-${{ matrix.eccube }}-${{ matrix.db }}
           path: ${{ runner.temp }}/eccube-log
