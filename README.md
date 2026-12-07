@@ -48,6 +48,14 @@ sh ../eccube-plugin-ci/package.sh --dir Receipt42    # サブディレクトリ�
 
 main から `<コード>-<版>.tar.gz` を作る。Tests/ .github/ bin/ tools/ docs/ は入れず、ustar で固め、PharData で開けるかを確かめる。
 
+## つながるプラグイン(shared/)
+
+設定画面に出す「つながるプラグイン」の欄の部品。プラグインは別々に売るので、コードは各プラグインに写して持つ。もとはここだけ。
+
+```sh
+sh ../eccube-plugin-ci/shared/copy.sh RefundRequest42 RefundRequest42 "RefundRequest42 - 返品申請プラグイン"
+```
+
 ## 自前のランナーを立てる
 
 組織(umiushi-lab)に 1 台つなげば、組織のどのリポジトリからも使える。
