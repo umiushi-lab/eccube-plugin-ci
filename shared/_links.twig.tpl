@@ -37,7 +37,7 @@ file that was distributed with this source code.
                             {% if link.state == 'on' %}<i class="fa fa-check" aria-hidden="true"></i> 使えます
                             {% elseif link.state == 'disabled' %}<span class="ul-link__tag">止まっています</span><a href="{{ url('admin_store_plugin') }}">有効にする</a>
                             {% elseif link.state == 'old' %}<span class="ul-link__tag">バージョンが古い</span><a href="{{ url('admin_store_plugin') }}">更新する</a>
-                            {% else %}<span class="ul-link__tag">入っていません</span><a href="{{ url('admin_store_plugin_owners_search') }}">ストアで見る ›</a>{% endif %}
+                            {% else %}<span class="ul-link__tag">入っていません</span><a href="{{ link.store_url ?: url('admin_store_plugin_owners_search') }}"{% if link.store_url %} target="_blank" rel="noopener"{% endif %}>ストアで見る ›</a>{% endif %}
                         </span>
                     </span>
                 </div>
