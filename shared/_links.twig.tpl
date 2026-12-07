@@ -10,14 +10,14 @@ file that was distributed with this source code.
 {% if links is defined and links is not empty %}
 <style>
 .ul-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-.ul-link{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid #e3e6ea;border-radius:8px;background:#fff}
+.ul-link{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:1px solid #e3e6ea;border-radius:8px;background:#fff}
 .ul-link__icon{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#f1f3f5;color:#8a9097}
 .ul-link__body{flex:1;min-width:0;line-height:1.4}
 .ul-link__body b{display:block}
-.ul-link__body small{color:#6c757d}
+.ul-link__body small{display:block;color:#6c757d}
 .ul-link.is-on{border-color:#bfe8d3;background:#f3fbf7}
 .ul-link.is-on .ul-link__icon{background:#25b877;color:#fff}
-.ul-link__state{flex:none;font-size:12px;white-space:nowrap}
+.ul-link__state{display:block;margin-top:4px;font-size:12px}
 .ul-link.is-on .ul-link__state{color:#25b877}
 </style>
 <div class="card rounded border-0 mb-4">
@@ -27,12 +27,15 @@ file that was distributed with this source code.
             {% for link in links %}
                 <div class="ul-link is-{{ link.state }}">
                     <span class="ul-link__icon"><i class="fa {{ link.icon }}" aria-hidden="true"></i></span>
-                    <span class="ul-link__body"><b>{{ link.name }}</b><small>{{ link.gives }}</small></span>
-                    <span class="ul-link__state">
-                        {% if link.state == 'on' %}<i class="fa fa-check" aria-hidden="true"></i> 使えます
-                        {% elseif link.state == 'disabled' %}<a href="{{ url('admin_store_plugin') }}">有効にする</a>
-                        {% elseif link.state == 'old' %}<a href="{{ url('admin_store_plugin') }}">更新する</a>
-                        {% else %}<a href="{{ url('admin_store_plugin_owners_search') }}">ストアで探す</a>{% endif %}
+                    <span class="ul-link__body">
+                        <b>{{ link.name }}</b>
+                        <small>{{ link.gives }}</small>
+                        <span class="ul-link__state">
+                            {% if link.state == 'on' %}<i class="fa fa-check" aria-hidden="true"></i> 使えます
+                            {% elseif link.state == 'disabled' %}<a href="{{ url('admin_store_plugin') }}">有効にする</a>
+                            {% elseif link.state == 'old' %}<a href="{{ url('admin_store_plugin') }}">更新する</a>
+                            {% else %}<a href="{{ url('admin_store_plugin_owners_search') }}">ストアで探す ›</a>{% endif %}
+                        </span>
                     </span>
                 </div>
             {% endfor %}
