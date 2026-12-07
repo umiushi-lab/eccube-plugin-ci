@@ -19,6 +19,9 @@ file that was distributed with this source code.
 .ul-link.is-on .ul-link__icon{background:#25b877;color:#fff}
 .ul-link__state{display:block;margin-top:4px;font-size:12px}
 .ul-link.is-on .ul-link__state{color:#25b877}
+.ul-link.is-none{border-style:dashed;background:#fafbfc}
+.ul-link.is-none b,.ul-link.is-none .ul-link__icon{color:#8a9097}
+.ul-link__tag{color:#8a9097;margin-right:6px}
 </style>
 <div class="card rounded border-0 mb-4">
     <div class="card-header"><span class="card-title">つながるプラグイン</span></div>
@@ -32,9 +35,9 @@ file that was distributed with this source code.
                         <small>{{ link.gives }}</small>
                         <span class="ul-link__state">
                             {% if link.state == 'on' %}<i class="fa fa-check" aria-hidden="true"></i> 使えます
-                            {% elseif link.state == 'disabled' %}<a href="{{ url('admin_store_plugin') }}">有効にする</a>
-                            {% elseif link.state == 'old' %}<a href="{{ url('admin_store_plugin') }}">更新する</a>
-                            {% else %}<a href="{{ url('admin_store_plugin_owners_search') }}">ストアで探す ›</a>{% endif %}
+                            {% elseif link.state == 'disabled' %}<span class="ul-link__tag">止まっています</span><a href="{{ url('admin_store_plugin') }}">有効にする</a>
+                            {% elseif link.state == 'old' %}<span class="ul-link__tag">版が古い</span><a href="{{ url('admin_store_plugin') }}">更新する</a>
+                            {% else %}<span class="ul-link__tag">入っていません</span><a href="{{ url('admin_store_plugin_owners_search') }}">ストアで見る ›</a>{% endif %}
                         </span>
                     </span>
                 </div>
