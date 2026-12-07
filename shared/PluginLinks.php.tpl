@@ -29,7 +29,7 @@ use Symfony\Component\Routing\RouterInterface;
 class PluginLinks
 {
     const SELF = '__CODE__';
-    const CATALOG_URL = 'https://raw.githubusercontent.com/umiushi-lab/eccube-plugin-ci/main/links/plugin-links.json';
+    const CATALOG_URL = 'https://umiushi-lab.com/ec-cube/plugin-links.json';
     const TTL = 86400;
     /** 取れなかったときは、1 時間は取りに行かない（設定画面を遅くしない） */
     const RETRY = 3600;
