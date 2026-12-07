@@ -37,6 +37,17 @@ sh run.sh --plugin ../accounting-link-plugin --code AccountingLink --eccube 4.3 
 `examples/plugin-repo-test.yml` を、プラグインのリポジトリの `.github/workflows/test.yml` に置いて、`code` を直す。
 プルリクエストと main への push で、4 つの組み合わせが自前のランナーで走る。
 
+## 配布物を作る
+
+どのプラグインも `package.sh` 1 本で作る(リポジトリごとに持たない)。プラグインのリポジトリの中で打つ。
+
+```sh
+sh ../eccube-plugin-ci/package.sh                    # 一番上にプラグインがあるとき
+sh ../eccube-plugin-ci/package.sh --dir Receipt42    # サブディレクトリにあるとき
+```
+
+main から `<コード>-<版>.tar.gz` を作る。Tests/ .github/ bin/ tools/ docs/ は入れず、ustar で固め、PharData で開けるかを確かめる。
+
 ## 自前のランナーを立てる
 
 組織(umiushi-lab)に 1 台つなげば、組織のどのリポジトリからも使える。
