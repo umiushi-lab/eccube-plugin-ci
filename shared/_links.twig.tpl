@@ -22,13 +22,16 @@ file that was distributed with this source code.
 .ul-link.is-none{border-style:dashed;background:#fafbfc}
 .ul-link.is-none b,.ul-link.is-none .ul-link__icon{color:#8a9097}
 .ul-link__tag{color:#8a9097;margin-right:6px}
+a.ul-link{color:inherit;text-decoration:none;transition:box-shadow .15s}
+a.ul-link:hover{box-shadow:0 2px 8px rgba(0,0,0,.08);border-color:#25b877}
+a.ul-link .ul-link__go{margin-left:auto;align-self:center;color:#25b877}
 </style>
 <div class="card rounded border-0 mb-4">
     <div class="card-header"><span class="card-title">つながるプラグイン</span></div>
     <div class="card-body">
         <div class="ul-links">
             {% for link in links %}
-                <div class="ul-link is-{{ link.state }}">
+                {% if link.config_url is defined and link.config_url %}<a href="{{ link.config_url }}" class="ul-link is-{{ link.state }}">{% else %}<div class="ul-link is-{{ link.state }}">{% endif %}
                     <span class="ul-link__icon"><i class="fa {{ link.icon }}" aria-hidden="true"></i></span>
                     <span class="ul-link__body">
                         <b>{{ link.name }}</b>
@@ -40,7 +43,7 @@ file that was distributed with this source code.
                             {% else %}<span class="ul-link__tag">入っていません</span><a href="{{ link.store_url ?: url('admin_store_plugin_owners_search') }}"{% if link.store_url %} target="_blank" rel="noopener"{% endif %}>ストアで見る ›</a>{% endif %}
                         </span>
                     </span>
-                </div>
+                {% if link.config_url is defined and link.config_url %}<i class="fa fa-angle-right ul-link__go" aria-hidden="true"></i></a>{% else %}</div>{% endif %}
             {% endfor %}
         </div>
     </div>

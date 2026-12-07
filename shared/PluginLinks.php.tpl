@@ -70,6 +70,9 @@ class PluginLinks
                 $link['state'] = 'old';
             }
             $link['store_url'] = !empty($link['store']) ? self::STORE_URL.(int) $link['store'] : null;
+            // 使えるものは、カードからそのプラグインの設定の画面へ(プラグイン一覧の「設定」と同じ名前の決まり)
+            $config = \Symfony\Component\DependencyInjection\Container::underscore($link['code']).'_admin_config';
+            $link['config_url'] = $link['state'] === 'on' && $this->router->getRouteCollection()->get($config) ? $this->router->generate($config) : null;
             $result[] = $link;
         }
         // 使えるものを先に
