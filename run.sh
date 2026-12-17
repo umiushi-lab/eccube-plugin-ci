@@ -6,12 +6,12 @@
 #
 #   --plugin  プラグインのフォルダ(composer.json がある所)
 #   --code    プラグインのコード(composer.json の extra.code)
-#   --eccube  4.2 か 4.3(タグを決めたいときは ECCUBE_TAG=4.3.1-p1 のように環境変数で)
+#   --eccube  4.1・4.2・4.3 のどれか(タグを決めたいときは ECCUBE_TAG=4.3.1-p1 のように環境変数で)
 #   --db      mysql か pgsql
 #
 # 環境変数
-#   ECCUBE_TAG  EC-CUBE のタグ(既定: 4.2 → 4.2.3-p2、4.3 → 4.3.1-p1)
-#   PHP         PHP の版(既定: 4.2 → 8.1、4.3 → 8.3)
+#   ECCUBE_TAG  EC-CUBE のタグ(既定: 4.1 → 4.1.2-p5、4.2 → 4.2.3-p2、4.3 → 4.3.1-p1)
+#   PHP         PHP の版(既定: 4.1 → 7.4、4.2 → 8.1、4.3 → 8.3)
 #   CI_CACHE    EC-CUBE の本体と composer のキャッシュを置く所(既定: ~/.cache/eccube-plugin-ci)
 #   CI_LOGS     失敗したときに EC-CUBE の var/log を写す先(任意)
 set -euo pipefail
@@ -31,9 +31,10 @@ done
 PLUGIN=$(cd "$PLUGIN" && pwd)
 
 case "$ECCUBE" in
+  4.1) ECCUBE_TAG=${ECCUBE_TAG:-4.1.2-p5}; PHP=${PHP:-7.4} ;;
   4.2) ECCUBE_TAG=${ECCUBE_TAG:-4.2.3-p2}; PHP=${PHP:-8.1} ;;
   4.3) ECCUBE_TAG=${ECCUBE_TAG:-4.3.1-p1}; PHP=${PHP:-8.3} ;;
-  *) echo "--eccube は 4.2 か 4.3" >&2; exit 2 ;;
+  *) echo "--eccube は 4.1・4.2・4.3 のどれか" >&2; exit 2 ;;
 esac
 
 case "$DB" in
@@ -58,7 +59,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 CACHE=${CI_CACHE:-$HOME/.cache/eccube-plugin-ci}
 SRC=$CACHE/src/$ECCUBE_TAG-php$PHP
 # Dockerfile を変えたら作り直されるよう、イメージの名前に Dockerfile の中身のハッシュを入れる
-IMAGE=eccube-plugin-ci-php:$PHP-$( (cat "$HERE/docker/php.Dockerfile"; echo "$PHP") | git hash-object --stdin | cut -c1-8)
+# PHP 7 系の土台(Debian 11)は、パッケージを archive.debian.org から取る別の Dockerfile で作る
+case "$PHP" in 7.*) DOCKERFILE=$HERE/docker/php-bullseye.Dockerfile ;; *) DOCKERFILE=$HERE/docker/php.Dockerfile ;; esac
+IMAGE=eccube-plugin-ci-php:$PHP-$( (cat "$DOCKERFILE"; echo "$PHP") | git hash-object --stdin | cut -c1-8)
 ID=epci-$(echo "$CODE" | tr 'A-Z' 'a-z')-$ECCUBE-$DB-$$
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/$ID.XXXX")
 USER_FLAGS=(--user "$(id -u):$(id -g)" -e HOME=/tmp -e COMPOSER_HOME=/composer)
@@ -75,7 +78,7 @@ trap cleanup EXIT
 
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
   log "PHP $PHP のイメージを作る(初回だけ)"
-  docker build -q --build-arg PHP="$PHP" -t "$IMAGE" -f "$HERE/docker/php.Dockerfile" "$HERE/docker" >/dev/null
+  docker build -q --build-arg PHP="$PHP" -t "$IMAGE" -f "$DOCKERFILE" "$HERE/docker" >/dev/null
 fi
 
 # EC-CUBE の本体(composer install 済み)は、タグと PHP の版ごとに 1 度だけ作って使い回す。
@@ -97,6 +100,8 @@ cp -a "$SRC/." "$WORK/"
 rm -f "$WORK/.ready"
 mkdir -p "$WORK/app/Plugin/$CODE"
 tar -C "$PLUGIN" --exclude=.git --exclude=.github -cf - . | tar -C "$WORK/app/Plugin/$CODE" -xf -
+# 直下に composer.json を持つサブディレクトリは別のプラグイン(並べて置いた 4.1 版など)。読まれると困るので外す
+for c in "$WORK/app/Plugin/$CODE"/*/composer.json; do [ -f "$c" ] && rm -rf "$(dirname "$c")"; done
 
 log "DB($DB_IMAGE)"
 docker network create "$ID" >/dev/null

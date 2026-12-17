@@ -10,6 +10,7 @@
 #
 # - git archive で ref の中身だけを取る(手元の直しかけや .tmp/ は入らない)
 # - Tests/ .github/ bin/ tools/ docs/ .gitignore は入れない
+# - 直下に composer.json を持つサブディレクトリ(リポジトリの直下のプラグインと並べて置いた 4.1 版など)は、別のプラグインなので入れない
 # - ustar で固め直す。git archive の pax ヘッダーは PHP 8.1 までの PharData(EC-CUBE がプラグインを開くのに使う)で読めないことがある
 # - 最後に PharData で開けるか、composer.json が一番上にあるかを確かめる
 set -e
@@ -41,6 +42,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 git -C "$ROOT" archive "$REF:${PREFIX%/}" | tar -x -C "$WORK" 2>/dev/null || git -C "$ROOT" archive "$REF" | tar -x -C "$WORK"
 rm -rf "$WORK/Tests" "$WORK/.github" "$WORK/bin" "$WORK/tools" "$WORK/docs" "$WORK/.gitignore" "$WORK/.tmp"
+for c in "$WORK"/*/composer.json; do [ -f "$c" ] && rm -rf "$(dirname "$c")"; done
 rm -f "$FILE"
 (cd "$WORK" && tar --format=ustar --owner=0 --group=0 -czf "$FILE" $(ls -A))
 
