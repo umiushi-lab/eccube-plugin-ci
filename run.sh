@@ -100,6 +100,8 @@ cp -a "$SRC/." "$WORK/"
 rm -f "$WORK/.ready"
 mkdir -p "$WORK/app/Plugin/$CODE"
 tar -C "$PLUGIN" --exclude=.git --exclude=.github -cf - . | tar -C "$WORK/app/Plugin/$CODE" -xf -
+# 直下に composer.json を持つサブディレクトリは別のプラグイン(並べて置いた 4.1 版など)。読まれると困るので外す
+for c in "$WORK/app/Plugin/$CODE"/*/composer.json; do [ -f "$c" ] && rm -rf "$(dirname "$c")"; done
 
 log "DB($DB_IMAGE)"
 docker network create "$ID" >/dev/null
