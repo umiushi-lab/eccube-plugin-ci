@@ -6,12 +6,12 @@
 #
 #   --plugin  プラグインのフォルダ(composer.json がある所)
 #   --code    プラグインのコード(composer.json の extra.code)
-#   --eccube  4.2 か 4.3(タグを決めたいときは ECCUBE_TAG=4.3.1-p1 のように環境変数で)
+#   --eccube  4.1・4.2・4.3 のどれか(タグを決めたいときは ECCUBE_TAG=4.3.1-p1 のように環境変数で)
 #   --db      mysql か pgsql
 #
 # 環境変数
-#   ECCUBE_TAG  EC-CUBE のタグ(既定: 4.2 → 4.2.3-p2、4.3 → 4.3.1-p1)
-#   PHP         PHP の版(既定: 4.2 → 8.1、4.3 → 8.3)
+#   ECCUBE_TAG  EC-CUBE のタグ(既定: 4.1 → 4.1.2-p5、4.2 → 4.2.3-p2、4.3 → 4.3.1-p1)
+#   PHP         PHP の版(既定: 4.1 → 7.4、4.2 → 8.1、4.3 → 8.3)
 #   CI_CACHE    EC-CUBE の本体と composer のキャッシュを置く所(既定: ~/.cache/eccube-plugin-ci)
 #   CI_LOGS     失敗したときに EC-CUBE の var/log を写す先(任意)
 set -euo pipefail
@@ -31,9 +31,10 @@ done
 PLUGIN=$(cd "$PLUGIN" && pwd)
 
 case "$ECCUBE" in
+  4.1) ECCUBE_TAG=${ECCUBE_TAG:-4.1.2-p5}; PHP=${PHP:-7.4} ;;
   4.2) ECCUBE_TAG=${ECCUBE_TAG:-4.2.3-p2}; PHP=${PHP:-8.1} ;;
   4.3) ECCUBE_TAG=${ECCUBE_TAG:-4.3.1-p1}; PHP=${PHP:-8.3} ;;
-  *) echo "--eccube は 4.2 か 4.3" >&2; exit 2 ;;
+  *) echo "--eccube は 4.1・4.2・4.3 のどれか" >&2; exit 2 ;;
 esac
 
 case "$DB" in

@@ -1,6 +1,6 @@
 # eccube-plugin-ci
 
-umiushi-lab の EC-CUBE プラグインを、EC-CUBE 4.2 / 4.3 × MySQL / PostgreSQL の組み合わせで試すための道具。
+umiushi-lab の EC-CUBE プラグインを、EC-CUBE 4.1 / 4.2 / 4.3 × MySQL / PostgreSQL の組み合わせで試すための道具。
 GitHub の用意したランナーは分数がすぐ尽きるので、自前のランナー(self-hosted runner)で回す。
 
 1 つの組み合わせでやること:
@@ -16,10 +16,13 @@ DB のテーブルを作るところと、入れる・外すところが DB ご�
 
 | 版 | EC-CUBE のタグ | PHP | DB |
 |---|---|---|---|
+| 4.1 | 4.1.2-p5 | 7.4 | MySQL 8.0 / PostgreSQL 14 |
 | 4.2 | 4.2.3-p2 | 8.1 | MySQL 8.0 / PostgreSQL 14 |
 | 4.3 | 4.3.1-p1 | 8.3 | MySQL 8.0 / PostgreSQL 14 |
 
 タグや版は環境変数で変えられる(`run.sh` の頭に書いてある)。
+
+4.1 は、4.0/4.1 向けに別に作ったプラグイン(`RefundRequest4` など)だけを回す。呼ぶ側で `eccube: '["4.1"]'` を渡す。既定(4.2 と 4.3)には入れない。
 
 ## 手元で回す
 
