@@ -14,6 +14,12 @@
 #   PHP         PHP の版(既定: 4.1 → 7.4、4.2 → 8.1、4.3 → 8.3)
 #   CI_CACHE    EC-CUBE の本体と composer のキャッシュを置く所(既定: ~/.cache/eccube-plugin-ci)
 #   CI_LOGS     失敗したときに EC-CUBE の var/log を写す先(任意)
+#   CI_KEEP     1 にすると、終わったあとも作業場所(Docker のボリューム)を消さずに残す
+#
+# 作業場所(EC-CUBE の写しとプラグイン)は、回すたびに Docker の名前付きボリュームを作って、そこに置く。
+# Mac の一時フォルダに数万のファイルを書いては消すと、Mac がそれを見張って通知を出すので、Mac のディスクには書かない。
+# ボリュームは、通っても落ちても止められても、最後に消す(CI_KEEP のときだけ残す)。
+# kill -9 などで消し損ねたものは docker volume ls --filter label=eccube-plugin-ci で見つかる
 set -euo pipefail
 
 PLUGIN= CODE= ECCUBE= DB=
@@ -63,18 +69,26 @@ SRC=$CACHE/src/$ECCUBE_TAG-php$PHP
 case "$PHP" in 7.*) DOCKERFILE=$HERE/docker/php-bullseye.Dockerfile ;; *) DOCKERFILE=$HERE/docker/php.Dockerfile ;; esac
 IMAGE=eccube-plugin-ci-php:$PHP-$( (cat "$DOCKERFILE"; echo "$PHP") | git hash-object --stdin | cut -c1-8)
 ID=epci-$(echo "$CODE" | tr 'A-Z' 'a-z')-$ECCUBE-$DB-$$
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/$ID.XXXX")
+VOL=$ID
 USER_FLAGS=(--user "$(id -u):$(id -g)" -e HOME=/tmp -e COMPOSER_HOME=/composer)
 mkdir -p "$CACHE/src" "$CACHE/composer"
 
 log() { printf '\n=== %s\n' "$*"; }
 
 cleanup() {
-  docker rm -f "$ID-db" >/dev/null 2>&1 || true
+  # 止められたときも、ボリュームを使っているコンテナを先に止めてから消す
+  docker rm -f "$ID-prep" "$ID-app" "$ID-db" >/dev/null 2>&1 || true
   docker network rm "$ID" >/dev/null 2>&1 || true
-  [ -n "${CI_KEEP:-}" ] && echo "作業フォルダを残した: $WORK" || rm -rf "$WORK"
+  if [ -n "${CI_KEEP:-}" ]; then
+    echo "作業場所を残した: docker volume $VOL(中を見る: docker run --rm -it -v $VOL:/app -w /app $IMAGE bash)"
+  else
+    docker volume rm "$VOL" >/dev/null 2>&1 || true
+  fi
 }
 trap cleanup EXIT
+# Ctrl-C や Actions の取り消し(SIGINT・SIGTERM)でも、EXIT の後始末を通す
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
   log "PHP $PHP のイメージを作る(初回だけ)"
@@ -96,12 +110,19 @@ log "EC-CUBE $ECCUBE_TAG の本体"
   fi
 ) 9>"$CACHE/src/.lock"
 
-cp -a "$SRC/." "$WORK/"
-rm -f "$WORK/.ready"
-mkdir -p "$WORK/app/Plugin/$CODE"
-tar -C "$PLUGIN" --exclude=.git --exclude=.github -cf - . | tar -C "$WORK/app/Plugin/$CODE" -xf -
-# 直下に composer.json を持つサブディレクトリは別のプラグイン(並べて置いた 4.1 版など)。読まれると困るので外す
-for c in "$WORK/app/Plugin/$CODE"/*/composer.json; do [ -f "$c" ] && rm -rf "$(dirname "$c")"; done
+log "作業場所(docker volume $VOL)"
+docker volume create --label eccube-plugin-ci "$VOL" >/dev/null
+# 写すのはコンテナの中で。Mac のディスクには書かない
+docker run --rm --name "$ID-prep" -v "$SRC:/src:ro" -v "$PLUGIN:/plugin:ro" -v "$VOL:/app" -e CODE="$CODE" \
+  -e OWNER="$(id -u):$(id -g)" "$IMAGE" bash -euo pipefail -c '
+    cp -a /src/. /app/
+    rm -f /app/.ready
+    mkdir -p "/app/app/Plugin/$CODE"
+    tar -C /plugin --exclude=.git --exclude=.github -cf - . | tar -C "/app/app/Plugin/$CODE" -xf -
+    # 直下に composer.json を持つサブディレクトリは別のプラグイン(並べて置いた 4.1 版など)。読まれると困るので外す
+    for c in "/app/app/Plugin/$CODE"/*/composer.json; do [ -f "$c" ] && rm -rf "$(dirname "$c")"; done
+    chown -R "$OWNER" /app
+  '
 
 log "DB($DB_IMAGE)"
 docker network create "$ID" >/dev/null
@@ -117,7 +138,7 @@ for i in $(seq 1 30); do docker exec "$ID-db" sh -c "$DB_READY" >/dev/null 2>&1 
 
 log "EC-CUBE $ECCUBE_TAG / PHP $PHP / $DB で $CODE を試す"
 set +e
-docker run --rm --network "$ID" "${USER_FLAGS[@]}" -v "$WORK:/app" -w /app \
+docker run --rm --name "$ID-app" --network "$ID" "${USER_FLAGS[@]}" -v "$VOL:/app" -w /app \
   -e DATABASE_URL="$DATABASE_URL" -e DATABASE_SERVER_VERSION="$DATABASE_SERVER_VERSION" -e DATABASE_CHARSET="$DATABASE_CHARSET" \
   -e ECCUBE_AUTH_MAGIC=ci-auth-magic -e MAILER_DSN=null://null -e MAILER_URL=null://localhost \
   -e SYMFONY_DEPRECATIONS_HELPER=weak -e CODE="$CODE" "$IMAGE" bash -euo pipefail -c '
@@ -166,7 +187,10 @@ STATUS=$?
 set -e
 
 if [ "$STATUS" != 0 ] && [ -n "${CI_LOGS:-}" ]; then
-  mkdir -p "$CI_LOGS" && cp -a "$WORK/var/log/." "$CI_LOGS/" 2>/dev/null || true
+  mkdir -p "$CI_LOGS"
+  CI_LOGS=$(cd "$CI_LOGS" && pwd)
+  docker run --rm "${USER_FLAGS[@]}" -v "$VOL:/app:ro" -v "$CI_LOGS:/out" "$IMAGE" \
+    sh -c 'cp -a /app/var/log/. /out/' 2>/dev/null || true
 fi
 [ "$STATUS" = 0 ] && log "通った: $CODE / EC-CUBE $ECCUBE_TAG / $DB" || log "落ちた: $CODE / EC-CUBE $ECCUBE_TAG / $DB"
 exit "$STATUS"
