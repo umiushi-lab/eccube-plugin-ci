@@ -112,6 +112,11 @@ class PluginLinks
             if ($link['name'] === '' || $link['gives'] === '') {
                 continue;
             }
+            // AI アシスタント連携だけが使う: AI への聞き方の例
+            $ask = $this->text(isset($row['ask']) ? $row['ask'] : null);
+            if ($ask !== '') {
+                $link['ask'] = $ask;
+            }
             if (isset($row['route']) && is_string($row['route']) && preg_match('/^[a-z0-9_]{1,100}$/', $row['route'])) {
                 $link['route'] = $row['route'];
             }
