@@ -13,5 +13,6 @@ RUN sed -i -e 's|http://deb.debian.org/debian-security|http://archive.debian.org
  && docker-php-ext-install -j"$(nproc)" intl zip gd pdo_mysql pdo_pgsql opcache \
  && rm -rf /var/lib/apt/lists/*
 
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+# EC-CUBE 4.1 の composer.lock にある古い symfony/flex は、Composer 2.3 からは読めないので 2.2(LTS)を使う
+COPY --from=composer:2.2 /usr/bin/composer /usr/bin/composer
 RUN echo 'memory_limit=-1' > /usr/local/etc/php/conf.d/zz-ci.ini
