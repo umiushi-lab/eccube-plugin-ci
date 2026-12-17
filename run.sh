@@ -59,7 +59,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 CACHE=${CI_CACHE:-$HOME/.cache/eccube-plugin-ci}
 SRC=$CACHE/src/$ECCUBE_TAG-php$PHP
 # Dockerfile を変えたら作り直されるよう、イメージの名前に Dockerfile の中身のハッシュを入れる
-IMAGE=eccube-plugin-ci-php:$PHP-$( (cat "$HERE/docker/php.Dockerfile"; echo "$PHP") | git hash-object --stdin | cut -c1-8)
+# PHP 7 系の土台(Debian 11)は、パッケージを archive.debian.org から取る別の Dockerfile で作る
+case "$PHP" in 7.*) DOCKERFILE=$HERE/docker/php-bullseye.Dockerfile ;; *) DOCKERFILE=$HERE/docker/php.Dockerfile ;; esac
+IMAGE=eccube-plugin-ci-php:$PHP-$( (cat "$DOCKERFILE"; echo "$PHP") | git hash-object --stdin | cut -c1-8)
 ID=epci-$(echo "$CODE" | tr 'A-Z' 'a-z')-$ECCUBE-$DB-$$
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/$ID.XXXX")
 USER_FLAGS=(--user "$(id -u):$(id -g)" -e HOME=/tmp -e COMPOSER_HOME=/composer)
@@ -76,7 +78,7 @@ trap cleanup EXIT
 
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
   log "PHP $PHP のイメージを作る(初回だけ)"
-  docker build -q --build-arg PHP="$PHP" -t "$IMAGE" -f "$HERE/docker/php.Dockerfile" "$HERE/docker" >/dev/null
+  docker build -q --build-arg PHP="$PHP" -t "$IMAGE" -f "$DOCKERFILE" "$HERE/docker" >/dev/null
 fi
 
 # EC-CUBE の本体(composer install 済み)は、タグと PHP の版ごとに 1 度だけ作って使い回す。
