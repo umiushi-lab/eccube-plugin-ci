@@ -77,7 +77,8 @@ log() { printf '\n=== %s\n' "$*"; }
 
 cleanup() {
   # 止められたときも、ボリュームを使っているコンテナを先に止めてから消す
-  docker rm -f "$ID-prep" "$ID-app" "$ID-db" >/dev/null 2>&1 || true
+  # -v: DB のイメージが作る名前のない保存領域も一緒に消す。無いと 1 回ごとに 1 個残る
+  docker rm -f -v "$ID-prep" "$ID-app" "$ID-db" >/dev/null 2>&1 || true
   docker network rm "$ID" >/dev/null 2>&1 || true
   if [ -n "${CI_KEEP:-}" ]; then
     echo "作業場所を残した: docker volume $VOL(中を見る: docker run --rm -it -v $VOL:/app -w /app $IMAGE bash)"
